@@ -52,8 +52,17 @@ h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;margin:8px 0 4px;text-wrap:b
 .addrow{display:flex;gap:10px;padding:6px 0 12px}
 .add{flex:1;height:44px;border-radius:12px;border:1px dashed var(--mute);background:none;font-weight:600}
 .swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:1px}
-details{border-top:1px solid var(--soft);padding-top:6px}
-summary{padding:12px 0;font-weight:600;cursor:pointer;color:var(--mute)}
+/* header + settings sheet */
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.gear{flex:none;width:48px;height:48px;margin:2px -8px 0 0;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center}
+.gear:active{background:var(--soft)}
+dialog#settings{margin:auto auto 0;width:100%;max-width:480px;max-height:88dvh;overflow:auto;border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink);padding:6px 18px calc(24px + env(safe-area-inset-bottom))}
+dialog#settings::backdrop{background:rgb(0 0 0 / .5)}
+dialog#settings[open]{animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet-head{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--soft);margin-bottom:4px}
+.sheet-head h2{margin:0;font:800 28px "Barlow Condensed",sans-serif}
+.done-btn{height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--work);color:#fff;font-weight:600;font-size:16px}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;font-size:16px}
 .toggle input{width:24px;height:24px;accent-color:var(--work)}
 .total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:8px;padding-top:12px}
@@ -85,7 +94,7 @@ summary{padding:12px 0;font-weight:600;cursor:pointer;color:var(--mute)}
 </head>
 <body>
 <main id="setup">
-  <h1>Couch to 5K timer</h1>
+  <header class="top"><h1>Couch to 5K timer</h1><button class="gear" id="openSettings" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
   <p class="sub">Pick a Couch to 5K week or build your own list of runs and rests, then press Start. The timer switches between them for you.</p>
 
   <div class="row"><label for="preset">Plan<small>Couch to 5K week, or your own</small></label>
@@ -95,17 +104,6 @@ summary{padding:12px 0;font-weight:600;cursor:pointer;color:var(--mute)}
   <div class="row"><label for="nSets">Repeat<small>How many times to do the list above</small></label>
     <div class="step"><button data-k="sets" data-d="-1" aria-label="Fewer repeats">−</button><input id="nSets" class="num" inputmode="numeric" value="3"><button data-k="sets" data-d="1" aria-label="More repeats">+</button></div></div>
 
-  <details>
-    <summary>Warm-up, cool-down and sounds</summary>
-    <div class="row"><label for="tWarm"><span class="swatch" style="background:#6b3fa0"></span>Warm-up walk<small>0:00 to skip</small></label>
-      <div class="step"><button data-k="warm" data-d="-30" aria-label="Shorter warm-up">−</button><input id="tWarm" class="num" inputmode="numeric" value="0:00"><button data-k="warm" data-d="30" aria-label="Longer warm-up">+</button></div></div>
-    <div class="row"><label for="tCool"><span class="swatch" style="background:#6b3fa0"></span>Cool-down walk<small>0:00 to skip</small></label>
-      <div class="step"><button data-k="cool" data-d="-30" aria-label="Shorter cool-down">−</button><input id="tCool" class="num" inputmode="numeric" value="0:00"><button data-k="cool" data-d="30" aria-label="Longer cool-down">+</button></div></div>
-    <label class="toggle">Skip a rest at the very end<input type="checkbox" id="skipLast" checked></label>
-    <label class="toggle">Beeps<input type="checkbox" id="oBeep" checked></label>
-    <label class="toggle">Spoken cues ("Run", "Rest")<input type="checkbox" id="oVoice" checked></label>
-    <label class="toggle">Vibrate (Android)<input type="checkbox" id="oVib" checked></label>
-  </details>
 
   <p class="note">Your settings are remembered on this device. Keep this page open and in front while you run: phones pause web pages when the screen locks, which also stops the sounds.</p>
   <div class="dock">
@@ -114,6 +112,19 @@ summary{padding:12px 0;font-weight:600;cursor:pointer;color:var(--mute)}
   </div>
 
 </main>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="sheet-head"><h2 id="settingsTitle">Settings</h2><button class="done-btn" id="closeSettings">Done</button></div>
+    <div class="row"><label for="tWarm"><span class="swatch" style="background:#6b3fa0"></span>Warm-up walk<small>0:00 to skip</small></label>
+      <div class="step"><button data-k="warm" data-d="-30" aria-label="Shorter warm-up">−</button><input id="tWarm" class="num" inputmode="numeric" value="0:00"><button data-k="warm" data-d="30" aria-label="Longer warm-up">+</button></div></div>
+    <div class="row"><label for="tCool"><span class="swatch" style="background:#6b3fa0"></span>Cool-down walk<small>0:00 to skip</small></label>
+      <div class="step"><button data-k="cool" data-d="-30" aria-label="Shorter cool-down">−</button><input id="tCool" class="num" inputmode="numeric" value="0:00"><button data-k="cool" data-d="30" aria-label="Longer cool-down">+</button></div></div>
+    <label class="toggle">Skip a rest at the very end<input type="checkbox" id="skipLast" checked></label>
+    <label class="toggle">Beeps<input type="checkbox" id="oBeep" checked></label>
+    <label class="toggle">Spoken cues ("Run", "Rest")<input type="checkbox" id="oVoice" checked></label>
+    <label class="toggle">Vibrate (Android)<input type="checkbox" id="oVib" checked></label>
+  <p class="note">Saved on this device.</p>
+</dialog>
 
 <section id="run" aria-live="polite">
   <div class="top"><span id="elapsed" class="num">0:00</span><button class="icon" id="mute" aria-label="Mute sounds">Sound on</button><span id="left" class="num">−6:00</span></div>
@@ -248,6 +259,12 @@ $('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(running){wake();try{ac&&ac.resume()}catch(e){}loop()}}});
 document.addEventListener('keydown',e=>{if(!R.classList.contains('on'))return;if(e.key===' '){e.preventDefault();pause()}if(e.key==='Escape')reset()});
 }
+</script>
+<script>
+(()=>{const d=document.getElementById('settings');
+document.getElementById('openSettings').addEventListener('click',()=>d.showModal());
+document.getElementById('closeSettings').addEventListener('click',()=>d.close());
+d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)d.close()});})();
 </script>
 <script>
 if ('serviceWorker' in navigator && window.isSecureContext) {
