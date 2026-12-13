@@ -9,3 +9,8 @@ The whole app is one file, `index.html`. Pushing to `main` redeploys the site in
 - Editor: VS Code.
 - Computer: Windows. Terminal: Git Bash. Give commands that work in Git Bash.
 - Phone: Samsung Galaxy S25 Ultra (Android), using Chrome. This is where the timer is used while running.
+
+## Installable app (PWA)
+
+- `manifest.webmanifest`, the icons and `sw.js` make the site installable from Chrome on Android and usable offline.
+- `sw.js` serves cached files first and refreshes them in the background, so a change shows up on the second open after a push. Bump `CACHE` in `sw.js` when adding or renaming files.

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Couch to 5K timer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f2551d">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="An interval timer for run and walk training such as Couch to 5K. Pick a Couch to 5K week or build a list of run and rest segments and how many times to repeat it, then the timer alternates between them with beeps, vibration and a spoken cue at each switch. It shows a huge stadium-style countdown on a full-screen orange or blue field, made for reading on a phone mid-run. Also called a HIIT timer, Tabata timer or run walk timer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
@@ -237,6 +241,11 @@ $('reset').addEventListener('click',reset);
 $('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';if(muted)try{speechSynthesis.cancel()}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(running){wake();try{ac&&ac.resume()}catch(e){}loop()}}});
 document.addEventListener('keydown',e=>{if(!R.classList.contains('on'))return;if(e.key===' '){e.preventDefault();pause()}if(e.key==='Escape')reset()});
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
 </body>
