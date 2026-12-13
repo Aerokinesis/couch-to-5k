@@ -34,8 +34,8 @@ button{cursor:pointer;touch-action:manipulation}
 /* fade above the Start bar while more of the page is below */
 .dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:56px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none;opacity:0;transition:opacity .2s}
 .dock.more::before{opacity:1}
-.more-hint{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);padding:6px 14px;border-radius:16px;border:0;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;z-index:1}
-.dock.more .more-hint{display:block}
+.more-hint{display:none;place-items:center;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--ink);color:var(--bg);z-index:1;box-shadow:0 2px 8px rgb(0 0 0 / .25)}
+.dock.more .more-hint{display:grid}
 h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;margin:8px 0 4px;text-wrap:balance}
 .sub{color:var(--mute);margin:0 0 22px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--soft)}
@@ -112,7 +112,7 @@ dialog#settings[open]{animation:up .22s ease-out}
 
   <p class="note">Your settings are remembered on this device. Keep this page open and in front while you run: phones pause web pages when the screen locks, which also stops the sounds.</p>
   <div class="dock" id="dock">
-    <button class="more-hint" id="moreHint" tabindex="-1">More below ↓</button>
+    <button class="more-hint" id="moreHint" tabindex="-1" aria-label="Scroll down for more"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
     <div class="total"><span>Total time</span><span class="num" id="total">6:00</span></div>
     <button class="go" id="start">Start</button>
   </div>
