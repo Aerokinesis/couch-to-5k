@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Couch to 5K timer</title>
+<meta name="claude:search" content="An interval timer for run and walk training such as Couch to 5K. Pick a Couch to 5K week or build a list of run and rest segments and how many times to repeat it, then the timer alternates between them with beeps, vibration and a spoken cue at each switch. It shows a huge stadium-style countdown on a full-screen orange or blue field, made for reading on a phone mid-run. Also called a HIIT timer, Tabata timer or run walk timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a coach's stopwatch, loud and plain, readable at arm's length mid-stride
+   IDEA: the stadium scoreboard; the whole screen becomes the phase colour
+   PICTURE: the giant countdown digits on a flat field, with a lap bar along the bottom
+   COLOUR and TYPE: track orange for work, deep lane blue for rest, ink/paper for setup; Barlow Condensed numerals
+   LAYOUT: one column; setup form, then a full-viewport run screen with big thumb buttons at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f2,#111214);--ink:light-dark(#141414,#f2f0ec);--soft:light-dark(#e9e5df,#202226);--mute:light-dark(#5d5a55,#a9a59f);--work:#f2551d;--rest:#1d4fd8;--done:#141414}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--work);outline-offset:2px}
+.num{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+/* setup */
+#setup{max-width:480px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;margin:8px 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 22px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--soft)}
+.row label{font-weight:600;font-size:17px}
+.row small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:48px;height:48px;border-radius:50%;border:0;background:var(--soft);font-size:26px;line-height:1;font-weight:600}
+.step button:active{transform:scale(.94)}
+.step input{width:84px;height:48px;text-align:center;border:0;background:transparent;font-size:32px;padding:0}
+.pick{height:48px;border-radius:12px;border:0;background:var(--soft);padding:0 12px;font-size:16px;font-weight:600;max-width:190px}
+.segs{border-top:1px solid var(--soft)}
+.seg{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:8px 0}
+.seg .kind{height:44px;min-width:76px;border:0;border-radius:22px;color:#fff;font-weight:600;font-size:16px;background:var(--work)}
+.seg.rest .kind{background:var(--rest)}
+.seg .x{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:24px}
+.seg .x:disabled{visibility:hidden}
+.seg .step button{width:44px;height:44px;font-size:24px}
+.seg .step input{width:72px;font-size:28px}
+.addrow{display:flex;gap:10px;padding:6px 0 12px}
+.add{flex:1;height:44px;border-radius:12px;border:1px dashed var(--mute);background:none;font-weight:600}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:1px}
+details{border-top:1px solid var(--soft);padding-top:6px}
+summary{padding:12px 0;font-weight:600;cursor:pointer;color:var(--mute)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;font-size:16px}
+.toggle input{width:24px;height:24px;accent-color:var(--work)}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:8px;padding-top:12px}
+.total .num{font-size:34px}
+.go{display:block;width:100%;margin-top:18px;height:72px;border:0;border-radius:16px;background:var(--work);color:#fff;font:800 30px "Barlow Condensed",sans-serif;letter-spacing:.02em}
+.note{color:var(--mute);font-size:14px;margin-top:14px}
+/* run screen */
+#run{position:fixed;inset:0;display:none;flex-direction:column;color:#fff;background:var(--work);transition:background .35s;padding:max(16px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+#run.on{display:flex}
+#run.rest{background:var(--rest)}#run.done{background:var(--done)}#run.warm{background:#6b3fa0}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:18px;opacity:.92}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+#phase{font:800 clamp(44px,13vw,96px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em}
+#clock{font-size:clamp(120px,40vw,300px);line-height:.95;margin:4px 0}
+#sets{font:800 clamp(28px,8vw,48px)/1.1 "Barlow Condensed",sans-serif}
+#next{opacity:.85;font-size:18px;margin-top:6px}
+#run.paused #clock{animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden;margin:10px 0 16px}
+.bar i{display:block;height:100%;width:0;background:#fff;border-radius:5px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+.ctl button{height:76px;border-radius:18px;border:0;font:800 28px "Barlow Condensed",sans-serif}
+#reset{background:rgba(255,255,255,.18);color:#fff}
+#reset.arm{background:#fff;color:#141414}
+#pause{background:#fff;color:#141414}
+.icon{background:none;border:0;color:#fff;font-weight:600;font-size:16px;padding:10px 4px;min-height:44px}
+@media(prefers-reduced-motion:reduce){#run{transition:none}#run.paused #clock{animation:none;opacity:.6}}
+</style>
+</head>
+<body>
+<main id="setup">
+  <h1>Couch to 5K timer</h1>
+  <p class="sub">Pick a Couch to 5K week or build your own list of runs and rests, then press Start. The timer switches between them for you.</p>
+
+  <div class="row"><label for="preset">Plan<small>Couch to 5K week, or your own</small></label>
+    <select id="preset" class="pick"></select></div>
+  <div class="segs" id="segs"></div>
+  <div class="addrow"><button id="addRun" class="add">+ Run</button><button id="addRest" class="add">+ Rest</button></div>
+  <div class="row"><label for="nSets">Repeat<small>How many times to do the list above</small></label>
+    <div class="step"><button data-k="sets" data-d="-1" aria-label="Fewer repeats">−</button><input id="nSets" class="num" inputmode="numeric" value="3"><button data-k="sets" data-d="1" aria-label="More repeats">+</button></div></div>
+
+  <details>
+    <summary>Warm-up, cool-down and sounds</summary>
+    <div class="row"><label for="tWarm"><span class="swatch" style="background:#6b3fa0"></span>Warm-up walk<small>0:00 to skip</small></label>
+      <div class="step"><button data-k="warm" data-d="-30" aria-label="Shorter warm-up">−</button><input id="tWarm" class="num" inputmode="numeric" value="0:00"><button data-k="warm" data-d="30" aria-label="Longer warm-up">+</button></div></div>
+    <div class="row"><label for="tCool"><span class="swatch" style="background:#6b3fa0"></span>Cool-down walk<small>0:00 to skip</small></label>
+      <div class="step"><button data-k="cool" data-d="-30" aria-label="Shorter cool-down">−</button><input id="tCool" class="num" inputmode="numeric" value="0:00"><button data-k="cool" data-d="30" aria-label="Longer cool-down">+</button></div></div>
+    <label class="toggle">Skip a rest at the very end<input type="checkbox" id="skipLast" checked></label>
+    <label class="toggle">Beeps<input type="checkbox" id="oBeep" checked></label>
+    <label class="toggle">Spoken cues ("Run", "Rest")<input type="checkbox" id="oVoice" checked></label>
+    <label class="toggle">Vibrate (Android)<input type="checkbox" id="oVib" checked></label>
+  </details>
+
+  <div class="total"><span>Total time</span><span class="num" id="total">6:00</span></div>
+  <button class="go" id="start">Start</button>
+  <p class="note">Your settings are remembered on this device. Keep this page open and in front while you run: phones pause web pages when the screen locks, which also stops the sounds.</p>
+</main>
+
+<section id="run" aria-live="polite">
+  <div class="top"><span id="elapsed" class="num">0:00</span><button class="icon" id="mute" aria-label="Mute sounds">Sound on</button><span id="left" class="num">−6:00</span></div>
+  <div class="mid">
+    <div id="phase">Run</div>
+    <div id="clock" class="num">0:30</div>
+    <div id="sets">Set 1 of 3</div>
+    <div id="next">Next: rest 1:30</div>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="ctl"><button id="reset">Reset</button><button id="pause">Pause</button></div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const parse=v=>{v=String(v).trim();if(!v)return 0;if(v.includes(':')){const[m,s]=v.split(':');return (parseInt(m)||0)*60+(parseInt(s)||0)}const n=parseInt(v)||0;return n};
+const F={sets:$('nSets'),warm:$('tWarm'),cool:$('tCool')};
+const lim={sets:[1,30],seg:[5,3600],warm:[0,1800],cool:[0,1800]};
+const get=k=>k==='sets'?(parseInt(F.sets.value)||1):parse(F[k].value);
+const set=(k,v)=>{v=Math.min(lim[k][1],Math.max(lim[k][0],v));F[k].value=k==='sets'?v:fmt(v)};
+/* Couch to 5K schedule as listed on runmoreapp.com/couch-to-5k (first number run, then rest) */
+const r=(...a)=>a.map((d,i)=>({t:i%2?'rest':'work',d}));
+const PRESETS=[
+ ['w1','Week 1',r(60,90),8],['w2','Week 2',r(90,120),6],['w3','Week 3',r(90,90,180,180),2],
+ ['w4','Week 4',r(180,90,300,150,180,90,300),1],
+ ['w5a','Week 5, day 1',r(300,180,300,180,300),1],['w5b','Week 5, day 2',r(480,300,480),1],['w5c','Week 5, day 3',r(1200),1],
+ ['w6a','Week 6, day 1',r(300,180,480,180,300),1],['w6b','Week 6, day 2',r(600,180,600),1],['w6c','Week 6, day 3',r(1500),1],
+ ['w7','Week 7',r(1500),1],['w8','Week 8',r(1680),1],['w9','Week 9',r(1800),1]];
+$('preset').innerHTML='<option value="custom">Custom</option>'+PRESETS.map(p=>'<option value="'+p[0]+'">'+p[1]+'</option>').join('');
+let segs=r(30,90);
+const opts=['skipLast','oBeep','oVoice','oVib'];
+const KEY='c25k-timer-v1';
+const isStep=b=>b.dataset.a==='inc'||b.dataset.a==='dec';
+function renderSegs(){$('segs').innerHTML=segs.map((g,i)=>{const n=g.t==='work'?'Run':'Rest';return '<div class="seg '+g.t+'" data-i="'+i+'"><button class="kind" data-a="kind" aria-label="'+n+', tap to switch">'+n+'</button><span></span><div class="step"><button data-a="dec" aria-label="Shorter">−</button><input class="num" inputmode="numeric" value="'+fmt(g.d)+'" aria-label="'+n+' time, minutes:seconds"><button data-a="inc" aria-label="Longer">+</button></div><button class="x" data-a="del" aria-label="Remove"'+(segs.length<2?' disabled':'')+'>×</button></div>'}).join('')}
+const clampSeg=v=>Math.min(lim.seg[1],Math.max(lim.seg[0],v));
+const stepFor=d=>d>=600?60:d>=120?15:5;
+const custom=()=>{$('preset').value='custom'};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){
+  if(Array.isArray(s.segs)&&s.segs.length)segs=s.segs.filter(g=>g&&(g.t==='work'||g.t==='rest')).map(g=>({t:g.t,d:clampSeg(+g.d||30)}));
+  else if(s.work!=null){segs=[{t:'work',d:clampSeg(s.work)}];if(s.rest)segs.push({t:'rest',d:clampSeg(s.rest)})}
+  for(const k in F)if(s[k]!=null)set(k,s[k]);for(const o of opts)if(s[o]!=null)$(o).checked=s[o];
+  if(s.preset&&PRESETS.some(p=>p[0]===s.preset))$('preset').value=s.preset}}catch(e){}
+if(!segs.length)segs=r(30,90);
+function save(){try{const s={segs,preset:$('preset').value};for(const k in F)s[k]=get(k);for(const o of opts)s[o]=$(o).checked;localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+
+function plan(){
+  const n=get('sets'),p=[];
+  if(get('warm'))p.push({t:'warm',d:get('warm'),label:'Warm up',say:'Warm up walk'});
+  for(let i=1;i<=n;i++)segs.forEach((g,j)=>p.push({t:g.t,d:g.d,set:i,part:j+1,label:g.t==='work'?'Run':'Rest',say:g.t==='work'?'Run':'Rest'}));
+  if($('skipLast').checked&&p.length>1&&p[p.length-1].t==='rest')p.pop();
+  if(get('cool'))p.push({t:'warm',d:get('cool'),label:'Cool down',say:'Cool down walk'});
+  return p}
+function showTotal(){$('total').textContent=fmt(plan().reduce((a,b)=>a+b.d,0))}
+function changed(){showTotal();save()}
+
+$('preset').addEventListener('change',()=>{const p=PRESETS.find(x=>x[0]===$('preset').value);if(p){segs=p[2].map(g=>({...g}));set('sets',p[3]);renderSegs()}changed()});
+$('addRun').addEventListener('click',()=>{segs.push({t:'work',d:60});custom();renderSegs();changed()});
+$('addRest').addEventListener('click',()=>{segs.push({t:'rest',d:90});custom();renderSegs();changed()});
+function segAct(b){const row=b.closest('.seg');if(!row)return;const i=+row.dataset.i,g=segs[i],a=b.dataset.a;if(!g)return;
+  if(isStep(b)){g.d=clampSeg(a==='inc'?g.d+stepFor(g.d):g.d-stepFor(g.d-1));row.querySelector('input').value=fmt(g.d)}
+  else if(a==='kind'){g.t=g.t==='work'?'rest':'work';renderSegs()}
+  else if(a==='del'&&segs.length>1){segs.splice(i,1);renderSegs()}
+  custom();changed()}
+function bump(b){if(b.closest('.seg'))segAct(b);else{set(b.dataset.k,get(b.dataset.k)+ +b.dataset.d);if(b.dataset.k==='sets')custom();changed()}}
+let hold;
+const stopHold=()=>{clearTimeout(hold);clearInterval(hold)};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.step button');if(!b||(b.closest('.seg')&&!isStep(b)))return;
+  e.preventDefault();bump(b);stopHold();hold=setTimeout(()=>{hold=setInterval(()=>bump(b),90)},450)});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,stopHold));
+document.addEventListener('pointerout',e=>{if(e.target.closest&&e.target.closest('.step button'))stopHold()});
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b&&!isStep(b))segAct(b)});
+document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.step button');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();bump(b)}});
+$('segs').addEventListener('change',e=>{const row=e.target.closest('.seg');if(!row||e.target.tagName!=='INPUT')return;const g=segs[+row.dataset.i];g.d=clampSeg(parse(e.target.value));e.target.value=fmt(g.d);custom();changed()});
+$('segs').addEventListener('focusin',e=>{if(e.target.tagName==='INPUT')e.target.select()});
+for(const k in F){F[k].addEventListener('change',()=>{set(k,get(k));if(k==='sets')custom();changed()});F[k].addEventListener('focus',e=>e.target.select())}
+opts.forEach(o=>$(o).addEventListener('change',changed));
+renderSegs();showTotal();
+
+/* sound, voice, vibration */
+let ac,muted=false;
+function tone(f,dur,when=0,vol=.35){if(!ac||muted||!$('oBeep').checked)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}
+function say(txt){if(muted||!$('oVoice').checked)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+function buzz(p){if(muted||!$('oVib').checked)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function cue(ph){if(!ph){tone(660,.2);tone(880,.2,.22);tone(1320,.6,.44);buzz([300,100,300,100,600]);say('Workout complete. Great job!');return}
+  if(ph.t==='work'){tone(880,.15);tone(1175,.35,.17);buzz([400,120,400])}else{tone(520,.4);buzz([700])}
+  setTimeout(()=>say(ph.say),ph.t==='work'?520:420)}
+
+/* keep screen awake */
+let lock=null;
+async function wake(){try{if('wakeLock'in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}catch(e){lock=null}}
+function sleep(){try{lock&&lock.release()}catch(e){}lock=null}
+
+/* engine: phases measured against the clock so pausing or a slow phone never drifts */
+let P=[],idx=0,phaseEnd=0,remain=0,running=false,tick=null,lastBeep=-1,total=0,doneSoFar=0;
+const R=$('run');
+function enter(i,startAt){idx=i;const ph=P[i];if(!ph){finish();return}
+  remain=ph.d;phaseEnd=startAt+ph.d*1000;lastBeep=-1;
+  R.className='on '+ph.t+(running?'':' paused');
+  $('phase').textContent=ph.label;
+  {const n=get('sets'),m=segs.length;let t=ph.set?[n>1?'Set '+ph.set+' of '+n:'',m>2?'part '+ph.part+' of '+m:''].filter(Boolean).join(' · '):'';$('sets').textContent=t||'\u00a0'}
+  const nx=P[i+1];$('next').textContent=nx?'Next: '+nx.label.toLowerCase()+' '+fmt(nx.d):'Last one!';
+  cue(ph);draw()}
+function draw(){const ph=P[idx];if(!ph)return;
+  $('clock').textContent=fmt(remain);
+  const gone=doneSoFar+(ph.d-remain);$('elapsed').textContent=fmt(Math.floor(gone));$('left').textContent='−'+fmt(total-gone);
+  $('prog').style.width=(100*gone/total).toFixed(2)+'%'}
+function loop(){if(!running)return;const now=performance.now();
+  while(running&&now>=phaseEnd){const end=phaseEnd;doneSoFar+=P[idx].d;if(idx+1>=P.length){finish();return}enter(idx+1,end)}
+  remain=(phaseEnd-now)/1000;const s=Math.ceil(remain);
+  if(s<=3&&s>=1&&s!==lastBeep){lastBeep=s;tone(440,.12,0,.25);buzz(80)}
+  draw()}
+function start(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
+  save();P=plan();total=P.reduce((a,b)=>a+b.d,0);doneSoFar=0;running=true;
+  $('pause').textContent='Pause';$('setup').hidden=true;
+  enter(0,performance.now());clearInterval(tick);tick=setInterval(loop,100);wake()}
+function pause(){if(!P[idx]||R.classList.contains('done'))return;
+  if(running){running=false;remain=Math.max(0,(phaseEnd-performance.now())/1000);R.classList.add('paused');$('pause').textContent='Resume';sleep();draw()}
+  else{running=true;try{ac&&ac.resume()}catch(e){}phaseEnd=performance.now()+remain*1000;R.classList.remove('paused');$('pause').textContent='Pause';wake()}}
+function finish(){running=false;clearInterval(tick);R.className='on done';$('phase').textContent='Done';$('clock').textContent=fmt(total);$('sets').textContent='Workout complete';$('next').textContent='Nice work.';$('prog').style.width='100%';$('elapsed').textContent=fmt(total);$('left').textContent='−0:00';$('pause').textContent='Again';idx=P.length;cue(null);sleep()}
+let armT;
+function reset(){const b=$('reset');
+  if(!R.classList.contains('done')&&running&&!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Sure?';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='Reset'},3000);return}
+  clearTimeout(armT);b.classList.remove('arm');b.textContent='Reset';running=false;clearInterval(tick);R.className='';$('setup').hidden=false;sleep();try{speechSynthesis.cancel()}catch(e){}}
+$('start').addEventListener('click',start);
+$('pause').addEventListener('click',()=>{if(R.classList.contains('done'))start();else pause()});
+$('reset').addEventListener('click',reset);
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';if(muted)try{speechSynthesis.cancel()}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(running){wake();try{ac&&ac.resume()}catch(e){}loop()}}});
+document.addEventListener('keydown',e=>{if(!R.classList.contains('on'))return;if(e.key===' '){e.preventDefault();pause()}if(e.key==='Escape')reset()});
+}
+</script>
+</body>
+</html>
