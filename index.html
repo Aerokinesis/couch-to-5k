@@ -31,6 +31,24 @@ button{cursor:pointer;touch-action:manipulation}
 /* Start dock: pinned above the phone's navigation bar with a page-coloured band below it */
 .dock{position:sticky;bottom:0;z-index:2;margin:0 -18px;padding:10px 18px calc(20px + env(safe-area-inset-bottom));background:var(--bg)}
 .dock .go{margin-top:8px}
+/* workout summary card */
+.sum{margin:6px 0 4px;padding:16px;border-radius:16px;background:var(--soft)}
+.sum-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sum h2{margin:0;font:800 26px/1.1 "Barlow Condensed",sans-serif}
+.edit{height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);background:none;font-weight:600;font-size:16px}
+.edit[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.sum-line{margin:4px 0 12px;color:var(--mute);font-weight:600}
+.strip{display:flex;gap:3px;height:14px;border-radius:7px;overflow:hidden}
+.strip i{display:block;min-width:4px;background:var(--work)}
+.strip i.rest{background:var(--rest)}.strip i.warm{background:#6b3fa0}
+.sum-parts{margin:10px 0 0;font-size:15px;line-height:1.6}
+.sum-parts b{font-weight:600}.sum-parts .w{color:var(--work)}.sum-parts .r{color:light-dark(var(--rest),#7a9bff)}
+#editor{padding-top:6px}
+/* fade above the Start bar while more of the page is below */
+.dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:56px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none;opacity:0;transition:opacity .2s}
+.dock.more::before{opacity:1}
+.more-hint{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);padding:6px 14px;border-radius:16px;border:0;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;z-index:1}
+.dock.more .more-hint{display:block}
 h1{font:800 40px/1.05 "Barlow Condensed",sans-serif;margin:8px 0 4px;text-wrap:balance}
 .sub{color:var(--mute);margin:0 0 22px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--soft)}
@@ -99,14 +117,23 @@ dialog#settings[open]{animation:up .22s ease-out}
 
   <div class="row"><label for="preset">Plan<small>Couch to 5K week, or your own</small></label>
     <select id="preset" class="pick"></select></div>
-  <div class="segs" id="segs"></div>
-  <div class="addrow"><button id="addRun" class="add">+ Run</button><button id="addRest" class="add">+ Rest</button></div>
-  <div class="row"><label for="nSets">Repeat<small>How many times to do the list above</small></label>
+  <section class="sum" id="sum" aria-label="Workout summary">
+    <div class="sum-top"><h2 id="sumTitle">Your workout</h2><button class="edit" id="editBtn" aria-expanded="false" aria-controls="editor">Edit</button></div>
+    <p class="sum-line" id="sumLine"></p>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+    <p class="sum-parts" id="sumParts"></p>
+  </section>
+  <div id="editor" hidden>
+    <div class="segs" id="segs"></div>
+    <div class="addrow"><button id="addRun" class="add">+ Run</button><button id="addRest" class="add">+ Rest</button></div>
+    <div class="row"><label for="nSets">Repeat<small>How many times to do the list above</small></label>
     <div class="step"><button data-k="sets" data-d="-1" aria-label="Fewer repeats">−</button><input id="nSets" class="num" inputmode="numeric" value="3"><button data-k="sets" data-d="1" aria-label="More repeats">+</button></div></div>
+  </div>
 
 
   <p class="note">Your settings are remembered on this device. Keep this page open and in front while you run: phones pause web pages when the screen locks, which also stops the sounds.</p>
-  <div class="dock">
+  <div class="dock" id="dock">
+    <button class="more-hint" id="moreHint" tabindex="-1">More below ↓</button>
     <div class="total"><span>Total time</span><span class="num" id="total">6:00</span></div>
     <button class="go" id="start">Start</button>
   </div>
@@ -180,7 +207,7 @@ function plan(){
   if(get('cool'))p.push({t:'warm',d:get('cool'),label:'Cool down',say:'Cool down walk'});
   return p}
 function showTotal(){$('total').textContent=fmt(plan().reduce((a,b)=>a+b.d,0))}
-function changed(){showTotal();save()}
+function changed(){showTotal();save();if(typeof summary==='function')summary()}
 
 $('preset').addEventListener('change',()=>{const p=PRESETS.find(x=>x[0]===$('preset').value);if(p){segs=p[2].map(g=>({...g}));set('sets',p[3]);renderSegs()}changed()});
 $('addRun').addEventListener('click',()=>{segs.push({t:'work',d:60});custom();renderSegs();changed()});
@@ -204,6 +231,27 @@ $('segs').addEventListener('focusin',e=>{if(e.target.tagName==='INPUT')e.target.
 for(const k in F){F[k].addEventListener('change',()=>{set(k,get(k));if(k==='sets')custom();changed()});F[k].addEventListener('focus',e=>e.target.select())}
 opts.forEach(o=>$(o).addEventListener('change',changed));
 renderSegs();showTotal();
+
+/* summary card, editor toggle and "more below" cue */
+const nameOf=()=>{const p=PRESETS.find(x=>x[0]===$('preset').value);return p?p[1]:'Your workout'};
+const mins=s=>s<60?fmt(s):Math.round(s/60)+' min';
+function setEdit(open){$('editor').hidden=!open;$('editBtn').setAttribute('aria-expanded',open);$('editBtn').textContent=open?'Done':'Edit';moreCue()}
+function summary(){
+  const n=get('sets'),m=segs.length,P=plan(),tot=P.reduce((a,b)=>a+b.d,0);
+  $('sumTitle').textContent=nameOf();
+  const bits=[n>1?n+' sets':'1 round',m>1?m+' parts'+(n>1?' each':''):'',mins(tot)];
+  $('sumLine').textContent=bits.filter(Boolean).join(' · ');
+  $('strip').innerHTML=P.map(g=>'<i class="'+g.t+'" style="flex:'+g.d+'"></i>').join('');
+  const parts=segs.map(g=>'<b class="'+(g.t==='work'?'w':'r')+'">'+(g.t==='work'?'Run':'Rest')+' '+fmt(g.d)+'</b>').join(' · ');
+  const extra=[get('warm')?fmt(get('warm'))+' warm-up':'',get('cool')?fmt(get('cool'))+' cool-down':''].filter(Boolean).join(', ');
+  $('sumParts').innerHTML=(n>1?n+' × ':'')+parts+(extra?'<br><span style="color:var(--mute)">Plus '+extra+'</span>':'');
+  moreCue()}
+function moreCue(){const d=document.documentElement;$('dock').classList.toggle('more',window.scrollY+innerHeight<d.scrollHeight-8)}
+addEventListener('scroll',moreCue,{passive:true});addEventListener('resize',moreCue);
+$('moreHint').addEventListener('click',()=>scrollBy({top:innerHeight*.6,behavior:'smooth'}));
+$('editBtn').addEventListener('click',()=>setEdit($('editor').hidden));
+$('preset').addEventListener('change',()=>{if($('preset').value!=='custom')setEdit(false)});
+setEdit($('preset').value==='custom');summary();
 
 /* sound, voice, vibration */
 let ac,muted=false;
