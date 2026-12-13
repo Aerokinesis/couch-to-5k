@@ -7,4 +7,5 @@ The whole app is one file, `index.html`. Pushing to `main` redeploys the site in
 
 - Browser: Google Chrome (not Safari). Give Chrome steps, e.g. for adding the timer to the home screen.
 - Editor: VS Code.
-- Terminal: Git Bash on Windows. Give commands that work in Git Bash.
+- Computer: Windows. Terminal: Git Bash. Give commands that work in Git Bash.
+- Phone: Samsung Galaxy S25 Ultra (Android), using Chrome. This is where the timer is used while running.
