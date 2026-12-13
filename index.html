@@ -244,7 +244,7 @@ document.addEventListener('keydown',e=>{if(!R.classList.contains('on'))return;if
 }
 </script>
 <script>
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
